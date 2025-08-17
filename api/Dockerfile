@@ -1,8 +1,14 @@
 # ---- build ----
-FROM eclipse-temurin:21-jdk AS build
+FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
-COPY . .
-RUN ./mvnw -q -DskipTests package || mvn -q -DskipTests package
+# Copiamos primero el pom para aprovechar la cache
+COPY pom.xml .
+# (Opcional) bajar dependencias sin el código para cacheo
+RUN mvn -q -DskipTests dependency:go-offline
+
+# Ahora copiamos el código
+COPY src ./src
+RUN mvn -q -DskipTests package
 
 # ---- run ----
 FROM eclipse-temurin:21-jre
