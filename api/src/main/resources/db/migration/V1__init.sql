@@ -1,0 +1,100 @@
+-- V1__init.sql  (propuesta inicial; ajustaremos con el SQL real)
+CREATE TABLE IF NOT EXISTS usuarios (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  username VARCHAR(60) UNIQUE NOT NULL,
+  hash_password VARCHAR(255) NOT NULL,
+  rol ENUM('ADMIN','CAJERO','SUPERVISOR') NOT NULL,
+  estado ENUM('ACTIVO','INACTIVO') DEFAULT 'ACTIVO',
+  nombres VARCHAR(100),
+  apellidos VARCHAR(100),
+  email VARCHAR(120),
+  creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS clientes (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  tipo_doc VARCHAR(10) NOT NULL,
+  nro_doc VARCHAR(20) NOT NULL,
+  nombres VARCHAR(100),
+  apellidos VARCHAR(100),
+  razon_social VARCHAR(150),
+  telefono VARCHAR(30),
+  email VARCHAR(120),
+  direccion VARCHAR(200),
+  creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(nro_doc)
+);
+
+CREATE TABLE IF NOT EXISTS espacios (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  codigo VARCHAR(20) UNIQUE NOT NULL,
+  nivel VARCHAR(20),
+  tipo VARCHAR(20),
+  estado ENUM('LIBRE','OCUPADO','RESERVADO') DEFAULT 'LIBRE',
+  tarifa_hora DECIMAL(10,2) NOT NULL,
+  creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS tickets (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  codigo VARCHAR(30) UNIQUE NOT NULL,
+  cliente_id BIGINT NULL,
+  espacio_id BIGINT NOT NULL,
+  hora_entrada DATETIME NOT NULL,
+  hora_salida DATETIME NULL,
+  minutos INT DEFAULT 0,
+  tarifa_aplicada DECIMAL(10,2) NOT NULL,
+  subtotal DECIMAL(10,2) NOT NULL,
+  descuento DECIMAL(10,2) DEFAULT 0,
+  total DECIMAL(10,2) NOT NULL,
+  estado ENUM('ABIERTO','CERRADO','FACTURADO') DEFAULT 'ABIERTO',
+  CONSTRAINT fk_ticket_cliente FOREIGN KEY (cliente_id) REFERENCES clientes(id),
+  CONSTRAINT fk_ticket_espacio FOREIGN KEY (espacio_id) REFERENCES espacios(id)
+);
+
+CREATE TABLE IF NOT EXISTS facturas (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  numero VARCHAR(30) UNIQUE NOT NULL,
+  ticket_id BIGINT NOT NULL,
+  cliente_id BIGINT NOT NULL,
+  usuario_id BIGINT NOT NULL,
+  fecha_emision DATETIME NOT NULL,
+  total DECIMAL(10,2) NOT NULL,
+  iva DECIMAL(10,2) NOT NULL,
+  serie VARCHAR(10),
+  pdf_url VARCHAR(255),
+  estado ENUM('EMITIDA','ANULADA') DEFAULT 'EMITIDA',
+  CONSTRAINT fk_fact_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id),
+  CONSTRAINT fk_fact_cliente FOREIGN KEY (cliente_id) REFERENCES clientes(id),
+  CONSTRAINT fk_fact_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+);
+
+CREATE TABLE IF NOT EXISTS cajas (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  usuario_id BIGINT NOT NULL,
+  abierto_en DATETIME NOT NULL,
+  cerrado_en DATETIME NULL,
+  saldo_inicial DECIMAL(10,2) NOT NULL,
+  ingresos DECIMAL(10,2) DEFAULT 0,
+  egresos DECIMAL(10,2) DEFAULT 0,
+  saldo_cierre DECIMAL(10,2) NULL,
+  estado ENUM('ABIERTA','CERRADA') DEFAULT 'ABIERTA',
+  CONSTRAINT fk_caja_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+);
+
+CREATE TABLE IF NOT EXISTS pagos (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  factura_id BIGINT NOT NULL,
+  metodo ENUM('EFECTIVO','TARJETA','TRANSFERENCIA') NOT NULL,
+  monto DECIMAL(10,2) NOT NULL,
+  referencia VARCHAR(80),
+  creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_pago_factura FOREIGN KEY (factura_id) REFERENCES facturas(id)
+);
+
+CREATE TABLE IF NOT EXISTS configuracion (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  clave VARCHAR(60) UNIQUE NOT NULL,
+  valor VARCHAR(255) NOT NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
