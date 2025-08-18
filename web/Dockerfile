@@ -1,10 +1,12 @@
-FROM node:20-alpine as build
+# build stage
+FROM node:20-alpine AS build
 WORKDIR /app
 COPY package*.json ./
-RUN npm i --legacy-peer-deps || true
+RUN npm install
 COPY . .
-RUN npm run build || true
+RUN npm run build
 
+# runtime
 FROM nginx:alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80
